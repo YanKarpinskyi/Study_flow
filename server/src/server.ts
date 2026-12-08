@@ -1,37 +1,34 @@
-import express from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import dotenv from 'dotenv';
-import { prisma } from './lib/prisma.js';
-import { errorHandler } from './middlewares/errorHandler.js';
-import { notFoundHandler } from './middlewares/notFound.js';
-
-dotenv.config();
+import "./config/env.js";
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import { env } from "./config/env.js";
+import { prisma } from "./lib/prisma.js";
+import { errorHandler } from "./middlewares/errorHandler.js";
+import { notFoundHandler } from "./middlewares/notFound.js";
 
 const app = express();
-const PORT = process.env.PORT || 5000;
 
 app.use(helmet());
 app.use(cors());
 app.use(express.json());
 
-app.get(('/api/health'), async (req, res, next) => {
-    try {
-        await prisma.$queryRaw`SELECT 1`;
-        res.json({
-            status: 'ok',
-            timestap: new Date(),
-            database: 'connected'
-        });
-    }
-    catch (error) {
-        next(error);
-    }
+app.get("/api/health", async (_req, res, next) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({
+      status: "ok",
+      timestamp: new Date(),
+      database: "connected",
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-app.listen(PORT, () => {
-    console.log(777);
+app.listen(env.PORT, () => {
+  console.log(`Server is running on port ${env.PORT}`);
 });

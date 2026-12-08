@@ -8,8 +8,6 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// ───────────────────────────── ENUMS ─────────────────────────────
-
 enum Role {
   USER
   ADMIN
@@ -18,9 +16,9 @@ enum Role {
 }
 
 enum EventType {
-  EVENT    // подія
-  DEADLINE // дедлайн
-  EXAM     // іспит
+  EVENT    
+  DEADLINE
+  EXAM     
 
   @@map("event_type")
 }
@@ -87,8 +85,6 @@ enum CardStatus {
   @@map("card_status")
 }
 
-// ───────────────────────────── USERS & DEVICES ─────────────────────────────
-
 model User {
   id              String   @id @default(uuid()) @map("user_id") @db.Uuid
   fullName        String   @map("full_name")
@@ -101,6 +97,7 @@ model User {
   createdAt       DateTime @default(now()) @map("created_at")
 
   devices             Device[]
+  refreshTokens       RefreshToken[]
   events              Event[]
   tasks               Task[]
   pomodoroSessions    PomodoroSession[]
@@ -131,10 +128,26 @@ model Device {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  refreshTokens RefreshToken[]
+
   @@map("devices")
 }
 
-// ───────────────────────────── EVENTS, TASKS, POMODORO ─────────────────────────────
+model RefreshToken {
+  id        String   @id @default(uuid()) @map("token_id") @db.Uuid
+  tokenHash String   @unique @map("token_hash") 
+  userId    String   @map("user_id") @db.Uuid
+  deviceId  String?  @map("device_id") @db.Uuid
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device Device? @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
 
 model Event {
   id        String    @id @default(uuid()) @map("event_id") @db.Uuid
@@ -144,7 +157,7 @@ model Event {
   startTime DateTime  @map("start_time") @db.Time(6)
   endTime   DateTime  @map("end_time") @db.Time(6)
   location  String?
-  eventType EventType @map("event_type") // на ERD поле підписане "time", примітка: подія/дедлайн/іспит
+  eventType EventType @map("event_type") 
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -182,14 +195,11 @@ model PomodoroSession {
   @@map("pomodoro_sessions")
 }
 
-// ───────────────────────────── REMINDERS & ACTIVITY LOG ─────────────────────────────
 
 model Reminder {
   id          String              @id @default(uuid()) @map("reminder_id") @db.Uuid
   userId      String              @map("user_id") @db.Uuid
   relatedType ReminderRelatedType @map("related_type")
-  // Поліморфне посилання: вказує на task / event / deck_share / note_share
-  // залежно від relatedType, тому без зовнішнього ключа
   relatedId   String              @map("related_id") @db.Uuid
   remindAt    DateTime            @map("remind_at")
   channel     ReminderChannel
@@ -203,8 +213,8 @@ model Reminder {
 
 model ActivityLog {
   id         String   @id @default(uuid()) @map("log_id") @db.Uuid
-  ownerId    String   @map("owner_id") @db.Uuid // "стосується"
-  actorId    String   @map("actor_id") @db.Uuid // "виконав"
+  ownerId    String   @map("owner_id") @db.Uuid 
+  actorId    String   @map("actor_id") @db.Uuid 
   action     String
   entityType String   @map("entity_type")
   entityId   String   @map("entity_id") @db.Uuid
@@ -216,8 +226,6 @@ model ActivityLog {
   @@map("activity_log")
 }
 
-// ───────────────────────────── NOTES, TAGS, SHARES, ATTACHMENTS ─────────────────────────────
-
 model Note {
   id        String   @id @default(uuid()) @map("note_id") @db.Uuid
   userId    String   @map("user_id") @db.Uuid
@@ -227,7 +235,7 @@ model Note {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tags        Tag[]        @relation("NoteTags") // many-to-many (неявна зв'язна таблиця _NoteTags)
+  tags        Tag[]        @relation("NoteTags")  
   shares      NoteShare[]
   attachments Attachment[]
 
@@ -246,8 +254,8 @@ model Tag {
 model NoteShare {
   id               String   @id @default(uuid()) @map("share_id") @db.Uuid
   noteId           String   @map("note_id") @db.Uuid
-  userId           String   @map("user_id") @db.Uuid // "поділився"
-  sharedWithUserId String   @map("shared_with_user_id") @db.Uuid // "отримав"
+  userId           String   @map("user_id") @db.Uuid
+  sharedWithUserId String   @map("shared_with_user_id") @db.Uuid 
   sharedAt         DateTime @default(now()) @map("shared_at")
   isSeen           Boolean  @default(false) @map("is_seen")
 
@@ -271,8 +279,6 @@ model Attachment {
   @@map("attachments")
 }
 
-// ───────────────────────────── FILES ─────────────────────────────
-
 model File {
   id            String    @id @default(uuid()) @map("file_id") @db.Uuid
   storageKey    String    @unique @map("storage_key")
@@ -293,8 +299,6 @@ model File {
 
   @@map("files")
 }
-
-// ───────────────────────────── SUBJECTS, SCHEDULE, LABS, EXAMS ─────────────────────────────
 
 model Subject {
   id       String  @id @default(uuid()) @map("subject_id") @db.Uuid
@@ -365,8 +369,6 @@ model ExamMaterial {
 
   @@map("exam_materials")
 }
-
-// ───────────────────────────── FLASHCARDS ─────────────────────────────
 
 model FlashcardDeck {
   id        String  @id @default(uuid()) @map("deck_id") @db.Uuid
