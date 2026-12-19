@@ -8,10 +8,13 @@
   "version": "1.0.0",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "npm run dev --workspaces",
+    "dev": "concurrently -n CLIENT,SERVER -c cyan,green \"npm run dev -w client\" \"npm run dev -w server\"",
     "build": "npm run build --workspaces"
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }
