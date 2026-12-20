@@ -113,6 +113,7 @@ model User {
   flashcardDecks      FlashcardDeck[]
   deckSharesGiven     DeckShare[]       @relation("DeckShareSharer")
   deckSharesReceived  DeckShare[]       @relation("DeckShareRecipient")
+  tags Tag[]
 
   @@map("users")
 }
@@ -142,9 +143,10 @@ model RefreshToken {
   createdAt DateTime @default(now()) @map("created_at")
 
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  device Device? @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  device Device? @relation(fields: [deviceId], references: [id], onDelete: SetNull)
 
   @@index([userId])
+  @@index([deviceId])
   @@index([expiresAt])
   @@map("refresh_tokens")
 }
@@ -213,15 +215,15 @@ model Reminder {
 
 model ActivityLog {
   id         String   @id @default(uuid()) @map("log_id") @db.Uuid
-  ownerId    String   @map("owner_id") @db.Uuid 
-  actorId    String   @map("actor_id") @db.Uuid 
+  ownerId    String?   @map("owner_id") @db.Uuid 
+  actorId    String?   @map("actor_id") @db.Uuid 
   action     String
   entityType String   @map("entity_type")
   entityId   String   @map("entity_id") @db.Uuid
   createdAt  DateTime @default(now()) @map("created_at")
 
-  owner User @relation("ActivityLogOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  actor User @relation("ActivityLogActor", fields: [actorId], references: [id], onDelete: Cascade)
+  owner User? @relation("ActivityLogOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  actor User? @relation("ActivityLogActor", fields: [actorId], references: [id], onDelete: SetNull)
 
   @@map("activity_log")
 }
@@ -244,10 +246,14 @@ model Note {
 
 model Tag {
   id   String @id @default(uuid()) @map("tag_id") @db.Uuid
-  name String @unique
+  userId String @map("user_id") @db.Uuid
+  name String
 
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   notes Note[] @relation("NoteTags")
 
+  @@unique([userId, name])
+  @@index([userId])
   @@map("tags")
 }
 
